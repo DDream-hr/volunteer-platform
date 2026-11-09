@@ -1,6 +1,7 @@
 package com.example.volunteerplatform.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.example.volunteerplatform.common.BusinessException;
 import com.example.volunteerplatform.common.Result;
 import com.example.volunteerplatform.dto.VolunteerRegisterDTO;
 import com.example.volunteerplatform.entity.Volunteer;
@@ -20,26 +21,23 @@ public class VolunteerService {
         return volunteerMapper.selectList(null);
     }
 
-    public Result register(VolunteerRegisterDTO dto){
-        QueryWrapper<Volunteer> wrapper = new QueryWrapper<>();
-        wrapper.eq("username",dto.getUsername());
-        Long count =volunteerMapper.selectCount(wrapper);
-        if(count>0){
-            return Result.error("用户名已存在");
+    public void register(VolunteerRegisterDTO dto){
+        Long count = volunteerMapper.selectCount(
+                new QueryWrapper<Volunteer>().eq("username", dto.getUsername()));
+        if (count > 0) {
+            throw new BusinessException("用户名已存在");     // ← 原来 return Result.error
         }
 
         BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-        String encodedPassword = encoder.encode(dto.getPassword());
 
         Volunteer volunteer = new Volunteer();
         volunteer.setUsername(dto.getUsername());
-        volunteer.setPassword(encodedPassword);
+        volunteer.setPassword(encoder.encode(dto.getPassword()));
         volunteer.setRealName(dto.getRealName());
         volunteer.setPhone(dto.getPhone());
 
         volunteerMapper.insert(volunteer);
 
-        return Result.success(null);
     }
 
 }

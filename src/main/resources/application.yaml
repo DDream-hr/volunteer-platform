@@ -1,8 +1,8 @@
 spring:
   application:
     name: volunteer-platform
-    profiles:
-      active: local
+  profiles:
+    active: local
   datasource:
     url: jdbc:mysql://localhost:3306/volunteer_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     username: ${DB_USERNAME:root}

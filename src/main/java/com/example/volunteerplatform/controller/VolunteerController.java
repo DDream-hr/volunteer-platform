@@ -21,8 +21,9 @@ public class VolunteerController {
     }
 
     @PostMapping("/register")
-    public Result register(@RequestBody VolunteerRegisterDTO dto) {
-        return volunteerService.register(dto);
+    public Result<Void> register(@RequestBody VolunteerRegisterDTO dto) {
+        volunteerService.register(dto);
+        return Result.success(null);
     }
 
 
