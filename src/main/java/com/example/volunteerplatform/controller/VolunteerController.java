@@ -1,5 +1,6 @@
 package com.example.volunteerplatform.controller;
 
+import com.example.volunteerplatform.common.Public;
 import com.example.volunteerplatform.common.Result;
 import com.example.volunteerplatform.dto.VolunteerRegisterDTO;
 import com.example.volunteerplatform.entity.Volunteer;
@@ -20,6 +21,7 @@ public class VolunteerController {
         return Result.success(volunteers);
     }
 
+    @Public
     @PostMapping("/register")
     public Result<Void> register(@RequestBody VolunteerRegisterDTO dto) {
         volunteerService.register(dto);

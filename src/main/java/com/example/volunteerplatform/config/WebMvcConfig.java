@@ -14,14 +14,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(jwtInterceptor)
-                .addPathPatterns("/**")
-                .excludePathPatterns(
-                        "/auth/**",
-                        "/volunteer/register",
-                        "/hello",
-                        "/activity/list",
-                        "/activity/*"
-                );
+        // 全量拦截，公开接口由 @Public 注解声明
+        registry.addInterceptor(jwtInterceptor).addPathPatterns("/**");
     }
 }
