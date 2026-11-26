@@ -7,6 +7,8 @@ import com.example.volunteerplatform.entity.Activity;
 import com.example.volunteerplatform.service.ActivityService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import com.example.volunteerplatform.dto.ActivityUpdateDTO;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/activity")
@@ -34,9 +36,8 @@ public class ActivityController {
 
     // ⚠️ 这里不加 @Public，这个接口必须登录才能调
     @PutMapping("/{id}")
-    public Result<Void> update(@PathVariable Long id, @RequestBody Activity activity) {
-        activity.setId(id);
-        activityService.update(activity);
+    public Result<Void> update(@PathVariable Long id, @Valid @RequestBody ActivityUpdateDTO dto) {
+        activityService.update(id, dto);
         return Result.success(null);
     }
 }

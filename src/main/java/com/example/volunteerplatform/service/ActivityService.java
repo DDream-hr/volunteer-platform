@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.volunteerplatform.common.BusinessException;
+import com.example.volunteerplatform.common.UserContext;
 import com.example.volunteerplatform.entity.Activity;
 import com.example.volunteerplatform.mapper.ActivityMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -13,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.volunteerplatform.dto.ActivityUpdateDTO;
+import java.util.Objects;
 
 import java.time.Duration;
 
@@ -57,14 +60,45 @@ public class ActivityService {
         return a;
     }
     @Transactional(rollbackFor = Exception.class)
-    public void update(Activity activity) {
-        Long id =activity.getId();
+    public void update(Long id, ActivityUpdateDTO dto) {
         Activity exist = activityMapper.selectById(id);
-        if(exist==null){
+        if (exist == null) {
             throw new BusinessException("活动不存在");
         }
-        activityMapper.updateById(activity);
-        redis.delete(KEY_PREFIX+id);
+        // ① 归属校验：只有发布者本人能改
+        if (!Objects.equals(exist.getOrganizerId(), UserContext.get())) {
+            throw new BusinessException("无权修改该活动");
+        }
+        // ② 时间线校验
+        if (!dto.getSignupStart().isBefore(dto.getSignupEnd())) {
+            throw new BusinessException("报名开始时间必须早于报名截止时间");
+        }
+        if (dto.getSignupEnd().isAfter(dto.getStartTime())) {
+            throw new BusinessException("报名截止时间不能晚于活动开始时间");
+        }
+        if (!dto.getStartTime().isBefore(dto.getEndTime())) {
+            throw new BusinessException("活动开始时间必须早于活动结束时间");
+        }
+        // ③ 名额不能少于已经报名的人数
+        int currentCount = exist.getCurrentCount() == null ? 0 : exist.getCurrentCount();
+        if (dto.getMaxVolunteers() < currentCount) {
+            throw new BusinessException("招募名额不能小于已报名人数：" + currentCount);
+        }
+
+        // ④ 只把白名单字段拷进新对象，避免把客户端传来的其它字段带进 SQL
+        Activity patch = new Activity();
+        patch.setId(id);
+        patch.setTitle(dto.getTitle());
+        patch.setContent(dto.getContent());
+        patch.setLocation(dto.getLocation());
+        patch.setSignupStart(dto.getSignupStart());
+        patch.setSignupEnd(dto.getSignupEnd());
+        patch.setStartTime(dto.getStartTime());
+        patch.setEndTime(dto.getEndTime());
+        patch.setMaxVolunteers(dto.getMaxVolunteers());
+        activityMapper.updateById(patch);
+
+        redis.delete(KEY_PREFIX + id);   // 第 5 步会换成「提交后再删」
     }
 
     public IPage<Activity> page(long current, long size, Integer status){
