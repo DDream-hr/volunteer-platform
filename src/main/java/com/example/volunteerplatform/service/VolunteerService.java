@@ -9,8 +9,11 @@ import com.example.volunteerplatform.mapper.VolunteerMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.volunteerplatform.common.PageVO;
+import com.example.volunteerplatform.vo.VolunteerVO;
 
-import java.util.List;
 
 @Service
 public class VolunteerService {
@@ -29,10 +32,12 @@ public class VolunteerService {
         return jwtUtil.generate(volunteer.getId());
     }
 
-    public List<Volunteer> list(){
-        return volunteerMapper.selectList(null);
+    public PageVO<VolunteerVO> page(long current, long size) {
+        Page<Volunteer> page = new Page<>(current, size);
+        Page<Volunteer> result = volunteerMapper.selectPage(page,
+                new LambdaQueryWrapper<Volunteer>().orderByDesc(Volunteer::getId));
+        return PageVO.of(result.convert(VolunteerVO::from));
     }
-
     public void register(VolunteerRegisterDTO dto){
         Long count = volunteerMapper.selectCount(
                 new QueryWrapper<Volunteer>().eq("username", dto.getUsername()));

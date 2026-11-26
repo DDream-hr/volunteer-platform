@@ -24,7 +24,8 @@ public class ActivityController {
             @RequestParam(defaultValue = "10") long size,
             @RequestParam(required = false) Integer status) {
 
-        if (size > 100) size = 100;
+        current = Math.max(current, 1);
+        size = Math.min(Math.max(size, 1), 100);
         return Result.success(PageVO.of(activityService.page(current, size, status)));
     }
 
