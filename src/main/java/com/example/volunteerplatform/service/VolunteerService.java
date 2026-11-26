@@ -2,7 +2,7 @@ package com.example.volunteerplatform.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.example.volunteerplatform.common.BusinessException;
-import com.example.volunteerplatform.common.Result;
+import com.example.volunteerplatform.common.JwtUtil;
 import com.example.volunteerplatform.dto.VolunteerRegisterDTO;
 import com.example.volunteerplatform.entity.Volunteer;
 import com.example.volunteerplatform.mapper.VolunteerMapper;
@@ -15,7 +15,19 @@ import java.util.List;
 @Service
 public class VolunteerService {
     @Autowired
+    private JwtUtil jwtUtil;
+    @Autowired
     private VolunteerMapper volunteerMapper;
+
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    public String login(String username, String password){
+        Volunteer volunteer = volunteerMapper.selectOne(
+                new QueryWrapper<Volunteer>().eq("username", username));
+        if(volunteer==null) throw new BusinessException("用户名或密码错误");
+        if(!passwordEncoder.matches(password,volunteer.getPassword())) throw new BusinessException("用户名或密码错误");
+        if(volunteer.getStatus()==null || volunteer.getStatus()==0) throw new BusinessException("账号被禁用");
+        return jwtUtil.generate(volunteer.getId());
+    }
 
     public List<Volunteer> list(){
         return volunteerMapper.selectList(null);
@@ -28,11 +40,9 @@ public class VolunteerService {
             throw new BusinessException("用户名已存在");     // ← 原来 return Result.error
         }
 
-        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-
         Volunteer volunteer = new Volunteer();
         volunteer.setUsername(dto.getUsername());
-        volunteer.setPassword(encoder.encode(dto.getPassword()));
+        volunteer.setPassword(passwordEncoder.encode(dto.getPassword()));
         volunteer.setRealName(dto.getRealName());
         volunteer.setPhone(dto.getPhone());
 

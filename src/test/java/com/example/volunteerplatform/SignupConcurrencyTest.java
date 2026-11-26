@@ -1,7 +1,14 @@
 package com.example.volunteerplatform;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.example.volunteerplatform.common.BusinessException;
+import com.example.volunteerplatform.entity.Activity;
+import com.example.volunteerplatform.entity.Registration;
+import com.example.volunteerplatform.mapper.ActivityMapper;
+import com.example.volunteerplatform.mapper.RegistrationMapper;
 import com.example.volunteerplatform.service.RegistrationService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,13 +19,28 @@ import java.util.concurrent.atomic.AtomicInteger;
 @SpringBootTest
 class SignupConcurrencyTest {
 
-    @Autowired
-    private RegistrationService registrationService;
+    @Autowired private RegistrationService registrationService;
+    @Autowired private RegistrationMapper registrationMapper;
+    @Autowired private ActivityMapper activityMapper;
+
+    private static final long ACTIVITY_ID = 2L;
+
+    // ↓↓↓ 新增：每个测试方法执行前自动跑
+    @BeforeEach
+    void setUp() {
+        registrationMapper.delete(
+                new QueryWrapper<Registration>().eq("activity_id", ACTIVITY_ID));
+
+        activityMapper.update(null,
+                new UpdateWrapper<Activity>()
+                        .eq("id", ACTIVITY_ID)
+                        .set("current_count", 0));
+    }
+    // ↑↑↑
 
     @Test
     void concurrentSignup() throws Exception {
         int threads = 50;
-        long activityId = 2;          // 活动 id
 
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         CountDownLatch start = new CountDownLatch(1);
@@ -32,8 +54,8 @@ class SignupConcurrencyTest {
             long volunteerId = i;
             pool.submit(() -> {
                 try {
-                    start.await();                                  // 全部卡在这
-                    registrationService.signup(activityId, volunteerId);
+                    start.await();
+                    registrationService.signup(ACTIVITY_ID, volunteerId);
                     success.incrementAndGet();
                 } catch (BusinessException e) {
                     if ("名额已满".equals(e.getMessage())) full.incrementAndGet();
@@ -46,7 +68,7 @@ class SignupConcurrencyTest {
             });
         }
 
-        start.countDown();                                   // 50 个一起
+        start.countDown();
         done.await(60, TimeUnit.SECONDS);
         pool.shutdown();
 
