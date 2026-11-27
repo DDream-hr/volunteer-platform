@@ -4,6 +4,7 @@ import com.example.volunteerplatform.common.Public;
 import com.example.volunteerplatform.common.Result;
 import com.example.volunteerplatform.dto.VolunteerRegisterDTO;
 import com.example.volunteerplatform.service.VolunteerService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import com.example.volunteerplatform.common.PageVO;
@@ -27,7 +28,7 @@ public class VolunteerController {
 
     @Public
     @PostMapping("/register")
-    public Result<Void> register(@RequestBody VolunteerRegisterDTO dto) {
+    public Result<Void> register(@Valid @RequestBody VolunteerRegisterDTO dto) {
         volunteerService.register(dto);
         return Result.success(null);
     }
