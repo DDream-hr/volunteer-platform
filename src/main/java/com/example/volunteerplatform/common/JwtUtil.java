@@ -3,6 +3,7 @@ package com.example.volunteerplatform.common;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -12,12 +13,18 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
-    // 至少 32 个字符，HS256 要求
-    private static final String SECRET = "volunteer-platform-secret-key-2026-abc";
-    private static final long EXPIRE_MS = 7L * 24 * 60 * 60 * 1000;   // 7 天
+    private final SecretKey key;
+    private final long expireMs;
 
-    private final SecretKey key =
-            Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
+    public JwtUtil(@Value("${jwt.secret}") String secret,
+                   @Value("${jwt.expire-ms:604800000}") long expireMs) {
+        // 配置缺失或太短就直接启动失败，不要等到线上才炸
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("jwt.secret 至少需要 32 字节");
+        }
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.expireMs = expireMs;
+    }
 
     /** 签发 */
     public String generate(Long volunteerId) {
@@ -25,7 +32,7 @@ public class JwtUtil {
         return Jwts.builder()
                 .subject(String.valueOf(volunteerId))
                 .issuedAt(now)
-                .expiration(new Date(now.getTime() + EXPIRE_MS))
+                .expiration(new Date(now.getTime() + expireMs))
                 .signWith(key)
                 .compact();
     }

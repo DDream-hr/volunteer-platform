@@ -19,6 +19,8 @@ public class RegistrationService {
     private ActivityMapper activityMapper;
     @Autowired
     private RegistrationMapper registrationMapper;
+    @Autowired
+    private ActivityService activityService;
 
     @Transactional(rollbackFor = Exception.class)
     public void signup(Long activityId, Long volunteerId) {
@@ -42,5 +44,6 @@ public class RegistrationService {
         if(rows == 0){
             throw new BusinessException("名额已满");
         }
+        activityService.evictCache(activityId);
     }
 }
